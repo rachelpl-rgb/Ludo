@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Ludo — Creature Companion</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap');
+
+  :root {
+    --ink: #1a1410;
+    --parchment: #2a2218;
+    --warm: #3d2f1f;
+    --gold: #c9a84c;
+    --gold-dim: #7a6228;
+    --rust: #8b4a2a;
+    --cream: #e8d9b8;
+    --cream-dim: #9a8e78;
+    --green: #4a6340;
+    --iridescent: #b8c4d4;
+    --danger: #7a2a2a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    padding: 0 0 60px 0;
+    background-image: 
+      radial-gradient(ellipse at 20% 0%, rgba(139,74,42,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(74,99,64,0.12) 0%, transparent 60%);
+  }
+
+  header {
+    text-align: center;
+    padding: 32px 20px 20px;
+    border-bottom: 1px solid rgba(201,168,76,0.2);
+    position: relative;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 1px;
+    background: var(--gold);
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.12em;
+    text-shadow: 0 0 30px rgba(201,168,76,0.3);
+  }
+
+  .subtitle {
+    font-style: italic;
+    color: var(--cream-dim);
+    font-size: 0.95rem;
+    margin-top: 4px;
+    letter-spacing: 0.04em;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+    font-size: 0.85rem;
+    color: var(--cream-dim);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 6px var(--danger);
+    transition: all 0.4s ease;
+    flex-shrink: 0;
+  }
+
+  .status-dot.connected {
+    background: #6ab04c;
+    box-shadow: 0 0 8px #6ab04c;
+  }
+
+  #status-text {
+    transition: color 0.4s ease;
+  }
+
+  main {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* CONNECTION */
+  .connect-section {
+    padding: 28px 0 20px;
+    text-align: center;
+  }
+
+  /* SECTIONS */
+  .section {
+    margin-top: 24px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(201,168,76,0.12);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    padding: 12px 16px;
+    background: rgba(201,168,76,0.06);
+    border-bottom: 1px solid rgba(201,168,76,0.1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+  }
+
+  .section-body {
+    padding: 16px;
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    padding: 12px 20px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn:disabled:active { transform: none; }
+
+  .btn-primary {
+    background: var(--gold);
+    color: var(--ink);
+    font-weight: 600;
+    width: 100%;
+    padding: 16px;
+    font-size: 0.85rem;
+    box-shadow: 0 2px 20px rgba(201,168,76,0.2);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #d4b55c;
+    box-shadow: 0 2px 24px rgba(201,168,76,0.35);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--cream);
+    border: 1px solid rgba(232,217,184,0.25);
+    flex: 1;
+    padding: 12px 8px;
+    font-size: 0.7rem;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: rgba(232,217,184,0.5);
+    background: rgba(232,217,184,0.05);
+  }
+
+  .btn-secondary.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(201,168,76,0.08);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: #e07070;
+    border: 1px solid rgba(224,112,112,0.3);
+    width: 100%;
+    padding: 14px;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(224,112,112,0.08);
+    border-color: rgba(224,112,112,0.6);
+  }
+
+  .btn-sleep {
+    background: rgba(74,99,64,0.2);
+    color: #8db87a;
+    border: 1px solid rgba(74,99,64,0.4);
+    width: 100%;
+    padding: 14px;
+    font-size: 0.8rem;
+  }
+
+  .btn-sleep:hover:not(:disabled) {
+    background: rgba(74,99,64,0.3);
+    border-color: rgba(74,99,64,0.7);
+  }
+
+  /* MOOD GRID */
+  .mood-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .mood-btn {
+    background: transparent;
+    border: 1px solid rgba(232,217,184,0.15);
+    border-radius: 3px;
+    color: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    padding: 14px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .mood-btn:active { transform: scale(0.97); }
+  .mood-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .mood-btn:disabled:active { transform: none; }
+
+  .mood-btn:hover:not(:disabled) {
+    background: rgba(232,217,184,0.05);
+    border-color: rgba(232,217,184,0.35);
+  }
+
+  .mood-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+  }
+
+  .mood-btn.mood-happy { border-color: rgba(201,168,76,0.2); }
+  .mood-btn.mood-happy:hover:not(:disabled) { border-color: rgba(201,168,76,0.5); background: rgba(201,168,76,0.06); }
+
+  .mood-btn.mood-affectionate { border-color: rgba(180,130,160,0.2); }
+  .mood-btn.mood-affectionate:hover:not(:disabled) { border-color: rgba(180,130,160,0.5); background: rgba(180,130,160,0.06); }
+
+  .mood-btn.mood-sleepy { border-color: rgba(100,120,180,0.2); }
+  .mood-btn.mood-sleepy:hover:not(:disabled) { border-color: rgba(100,120,180,0.5); background: rgba(100,120,180,0.06); }
+
+  .mood-btn.mood-excited { border-color: rgba(139,74,42,0.3); }
+  .mood-btn.mood-excited:hover:not(:disabled) { border-color: rgba(139,74,42,0.6); background: rgba(139,74,42,0.08); }
+
+  /* NAME GRID */
+  .name-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  /* ACTIONS ROW */
+  .actions-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ANTENNA */
+  .antenna-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .antenna-btn {
+    padding: 10px 4px;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+  }
+
+  .antenna-btn.red { border-color: rgba(180,60,60,0.3); color: #e07070; }
+  .antenna-btn.red:hover:not(:disabled) { background: rgba(180,60,60,0.1); border-color: rgba(180,60,60,0.6); }
+  .antenna-btn.green { border-color: rgba(74,140,74,0.3); color: #7ac87a; }
+  .antenna-btn.green:hover:not(:disabled) { background: rgba(74,140,74,0.1); border-color: rgba(74,140,74,0.6); }
+  .antenna-btn.blue { border-color: rgba(60,100,180,0.3); color: #7090e0; }
+  .antenna-btn.blue:hover:not(:disabled) { background: rgba(60,100,180,0.1); border-color: rgba(60,100,180,0.6); }
+  .antenna-btn.white { border-color: rgba(200,200,200,0.3); color: #d0d0d0; }
+  .antenna-btn.white:hover:not(:disabled) { background: rgba(200,200,200,0.08); border-color: rgba(200,200,200,0.5); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(42,34,24,0.95);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    padding: 10px 20px;
+    border-radius: 3px;
+    white-space: nowrap;
+    transition: transform 0.3s ease;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+    max-width: 90vw;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* DIVIDER */
+  .divider {
+    border: none;
+    border-top: 1px solid rgba(201,168,76,0.08);
+    margin: 12px 0;
+  }
+
+  .hint {
+    font-style: italic;
+    color: var(--cream-dim);
+    font-size: 0.8rem;
+    text-align: center;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+
+  /* Decorative glyph */
+  .glyph {
+    color: var(--gold-dim);
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Ludo</h1>
+  <div class="subtitle">creature companion · field controller</div>
+  <div class="status-bar">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">Not connected</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- CONNECT -->
+  <div class="connect-section">
+    <button class="btn btn-primary" id="connect-btn" onclick="connectFurby()">
+      ✦ Connect to Ludo
+    </button>
+  </div>
+
+  <!-- SLEEP / WAKE -->
+  <div class="section">
+    <div class="section-header">
+      <span class="glyph">◈</span>
+      <span class="section-title">Rest</span>
+    </div>
+    <div class="section-body">
+      <button class="btn btn-sleep furby-btn" onclick="sendSleep()" disabled>
+        ☽ &nbsp; Put Ludo to Sleep
+      </button>
+    </div>
+  </div>
+
+  <!-- MOOD -->
+  <div class="section">
+    <div class="section-header">
+      <span class="glyph">◈</span>
+      <span class="section-title">Emotional State</span>
+    </div>
+    <div class="section-body">
+      <p class="hint">Sets Ludo's mood for the next while. Tap to apply.</p>
+      <div class="mood-grid">
+        <button class="mood-btn mood-happy furby-btn" onclick="setMood('happy')" disabled>
+          <span>✦</span>
+          <span class="mood-label">Happy</span>
+        </button>
+        <button class="mood-btn mood-affectionate furby-btn" onclick="setMood('affectionate')" disabled>
+          <span>♡</span>
+          <span class="mood-label">Affectionate</span>
+        </button>
+        <button class="mood-btn mood-excited furby-btn" onclick="setMood('excited')" disabled>
+          <span>✸</span>
+          <span class="mood-label">Excited</span>
+        </button>
+        <button class="mood-btn mood-sleepy furby-btn" onclick="setMood('calm')" disabled>
+          <span>◌</span>
+          <span class="mood-label">Calm</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAME -->
+  <div class="section">
+    <div class="section-header">
+      <span class="glyph">◈</span>
+      <span class="section-title">Name</span>
+    </div>
+    <div class="section-body">
+      <p class="hint">Ludo will speak his name aloud.</p>
+      <div class="name-grid">
+        <button class="btn btn-secondary furby-btn" onclick="sayName(77)" disabled>Moh-Moh</button>
+        <button class="btn btn-secondary furby-btn" onclick="sayName(46)" disabled>Lah-Doh</button>
+        <button class="btn btn-secondary furby-btn" onclick="sayName(38)" disabled>Dee-Koh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="section">
+    <div class="section-header">
+      <span class="glyph">◈</span>
+      <span class="section-title">Sounds</span>
+    </div>
+    <div class="section-body">
+      <div class="mood-grid">
+        <button class="mood-btn furby-btn" onclick="sendAction(1,3,0,6)" disabled>
+          <span>♡</span>
+          <span class="mood-label">Love You</span>
+        </button>
+        <button class="mood-btn furby-btn" onclick="sendAction(8,3,0,11)" disabled>
+          <span>～</span>
+          <span class="mood-label">Curious</span>
+        </button>
+        <button class="mood-btn furby-btn" onclick="sendAction(8,0,0,0)" disabled>
+          <span>✦</span>
+          <span class="mood-label">Yaaas</span>
+        </button>
+        <button class="mood-btn furby-btn" onclick="sendAction(8,3,0,9)" disabled>
+          <span>◌</span>
+          <span class="mood-label">Hmm…</span>
+        </button>
+        <button class="mood-btn furby-btn" onclick="sendAction(1,2,0,2)" disabled>
+          <span>★</span>
+          <span class="mood-label">Favourite!</span>
+        </button>
+        <button class="mood-btn furby-btn" onclick="sendAction(8,2,1,1)" disabled>
+          <span>?</span>
+          <span class="mood-label">How does that make you feel?</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANTENNA -->
+  <div class="section">
+    <div class="section-header">
+      <span class="glyph">◈</span>
+      <span class="section-title">Antenna Light</span>
+    </div>
+    <div class="section-body">
+      <div class="antenna-grid">
+        <button class="btn btn-secondary antenna-btn red furby-btn" onclick="setAntenna(255,0,0)" disabled>Red</button>
+        <button class="btn btn-secondary antenna-btn green furby-btn" onclick="setAntenna(0,180,0)" disabled>Green</button>
+        <button class="btn btn-secondary antenna-btn blue furby-btn" onclick="setAntenna(0,60,255)" disabled>Blue</button>
+        <button class="btn btn-secondary antenna-btn white furby-btn" onclick="setAntenna(255,255,255)" disabled>White</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISCONNECT -->
+  <div class="section">
+    <div class="section-body">
+      <button class="btn btn-danger furby-btn" onclick="disconnectFurby()" disabled>
+        Disconnect
+      </button>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── BLE Constants ───────────────────────────────────────────────────────────
+const SERVICE_UUID       = 'dab91435-b5a1-e29c-b041-bcd562613bde';
+const WRITE_CHAR_UUID    = 'dab91338-b5a1-e29c-b041-bcd562613bde';
+const LISTEN_CHAR_UUID   = 'dab91439-b5a1-e29c-b041-bcd562613bde';
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let device = null;
+let server = null;
+let writeChar = null;
+let connected = false;
+
+// ─── UI helpers ───────────────────────────────────────────────────────────────
+function setConnected(state) {
+  connected = state;
+  document.getElementById('status-dot').className = 'status-dot' + (state ? ' connected' : '');
+  document.getElementById('status-text').textContent = state ? 'Connected to Ludo' : 'Not connected';
+  document.getElementById('connect-btn').textContent = state ? '✦ Connected' : '✦ Connect to Ludo';
+  document.getElementById('connect-btn').disabled = state;
+  document.querySelectorAll('.furby-btn').forEach(b => b.disabled = !state);
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── Connect ──────────────────────────────────────────────────────────────────
+async function connectFurby() {
+  if (!navigator.bluetooth) {
+    showToast('Web Bluetooth not supported. Use Chrome on Android.');
+    return;
+  }
+  try {
+    showToast('Searching for Ludo…');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'Furby' }],
+      optionalServices: [SERVICE_UUID]
+    });
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+    server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    writeChar = await service.getCharacteristic(WRITE_CHAR_UUID);
+    setConnected(true);
+    showToast('Ludo is here ✦');
+    // Set a calm, happy starting mood
+    await delay(300);
+    await applyMoodValues(80, 0, 20, 80, 60);
+  } catch(e) {
+    showToast('Could not connect. Wake Ludo up first.');
+    console.error(e);
+  }
+}
+
+function onDisconnected() {
+  setConnected(false);
+  writeChar = null;
+  showToast('Ludo has gone to sleep.');
+}
+
+async function disconnectFurby() {
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect();
+  }
+  setConnected(false);
+}
+
+// ─── Write ────────────────────────────────────────────────────────────────────
+async function write(bytes) {
+  if (!writeChar) { showToast('Not connected'); return; }
+  try {
+    await writeChar.writeValue(new Uint8Array(bytes));
+  } catch(e) {
+    console.error('Write failed:', e);
+    showToast('Command failed — is Ludo still awake?');
+  }
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─── Action sequence ──────────────────────────────────────────────────────────
+// Command 0x13: trigger specific action [input, index, subindex, specific]
+async function sendAction(input, index, subindex, specific) {
+  await write([0x13, 0x00, input, index, subindex, specific]);
+  showToast('✦');
+}
+
+// ─── Sleep ────────────────────────────────────────────────────────────────────
+// Action 30,3,0,0 = PUT TO SLEEP
+async function sendSleep() {
+  await write([0x13, 0x00, 30, 3, 0, 0]);
+  showToast('☽ Goodnight, Ludo.');
+}
+
+// ─── Mood ─────────────────────────────────────────────────────────────────────
+// Command 0x24: [0x24, action, type, value]
+// action: 1 = set, 0 = increase
+// type: 0=Excitedness 1=Displeasedness 2=Tiredness 3=Fullness 4=Wellness
+async function setMoodValue(type, value) {
+  await write([0x24, 1, type, value]);
+  await delay(80);
+}
+
+async function applyMoodValues(excited, displeased, tired, fullness, wellness) {
+  await setMoodValue(0, excited);
+  await setMoodValue(1, displeased);
+  await setMoodValue(2, tired);
+  await setMoodValue(3, fullness);
+  await setMoodValue(4, wellness);
+}
+
+const MOODS = {
+  happy: {
+    label: 'Happy ✦',
+    // High wellness, high fullness, low displeasedness, moderate excitement, low tiredness
+    values: [60, 0, 10, 90, 95]
+  },
+  affectionate: {
+    label: 'Affectionate ♡',
+    // Very low displeasedness, high wellness, calm excitement
+    values: [30, 0, 20, 85, 100]
+  },
+  excited: {
+    label: 'Excited ✸',
+    // High excitement, high wellness
+    values: [95, 0, 5, 75, 85]
+  },
+  calm: {
+    label: 'Calm ◌',
+    // Low excitement, low tiredness, high wellness — no fart triggers
+    values: [15, 0, 30, 90, 90]
+  }
+};
+
+async function setMood(type) {
+  const m = MOODS[type];
+  await applyMoodValues(...m.values);
+  showToast(m.label);
+}
+
+// ─── Name ─────────────────────────────────────────────────────────────────────
+// Command 0x13 with input=33 triggers name speaking
+// Names are at action 33, index 0, subindex 0, specific = name_index
+// Moh-Moh is index 77 in the name list (Moh syllable)
+// Lah-Doh: Lah = index ~46 based on syllable pattern
+// Dee-Koh: classic name, likely index 38
+async function sayName(nameIndex) {
+  await write([0x13, 0x00, 33, 0, 0, nameIndex]);
+  showToast('Ludo speaks his name…');
+}
+
+// ─── Antenna ──────────────────────────────────────────────────────────────────
+// Command 0x14: [0x14, r, g, b]
+async function setAntenna(r, g, b) {
+  await write([0x14, r, g, b]);
+  showToast('Antenna colour set.');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+setConnected(false);
+</script>
+
+</body>
+</html>
